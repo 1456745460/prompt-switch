@@ -180,3 +180,46 @@ try check(library.state.templates.filter { $0.kind == .append }.map(\.id) == Arr
 for id in appendIDs.dropFirst() { try library.delete(id) }
 rejects { try library.delete(appendIDs[0]) }
 print("通过：跨分类独立排序、重启持久化、启用与默认状态、删除保护和归档")
+
+do {
+    let sandbox = url("activation")
+    let lib = try Library(home: sandbox)
+    try check(Kind.allCases == [.append, .system])
+    let rules = lib.state.defaults[.append]!
+    let custom = try lib.add(.append, "个人规则", "my rules")
+    let first = lib.state.defaults[.system]!
+    let second = try lib.add(.system, "自定义", "original")
+    try lib.connect(.codex, .system)
+    try lib.connect(.codex, .append)
+    try lib.activate(.system, first)
+    var prompts: [UUID] = []
+    var approved = false
+    let model = try Model(lib) { template, agents in
+        precondition(agents == [.codex])
+        prompts.append(template.id)
+        return approved
+    }
+    try check(model.kind == .append && model.selection == rules)
+    model.activate(.append, custom)
+    let reopened = try Model(Library(home: sandbox))
+    try check(reopened.kind == .append && reopened.selection == custom)
+    try check(reopened.state.active[.system] == first && prompts.isEmpty)
+    model.activate(.system, nil)
+    try check(prompts.isEmpty && lib.state.active[.system] == nil)
+    model.activate(.system, first) // 菜单栏可切换非当前分类
+    try check(prompts == [first] && lib.state.active[.system] == nil)
+    approved = true
+    model.activate(.system, first)
+    try check(lib.state.active[.system] == first)
+    model.select(second)
+    model.draft = "unsaved"
+    approved = false
+    model.activate(.system, second)
+    try check(lib.state.active[.system] == first && model.dirty && lib.text(second) == "original")
+    approved = true
+    model.activate(.system, second)
+    try check(lib.state.active[.system] == second && !model.dirty && lib.text(second) == "unsaved")
+    model.stopAll()
+    try check(prompts == [first, first, second, second] && lib.state.active.isEmpty)
+    print("通过：默认展示追加、保留现有启用状态、跨分类启用与切换覆盖时确认、取消不写入")
+}

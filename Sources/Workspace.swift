@@ -56,8 +56,9 @@ struct Workspace: View {
             HStack(spacing: 0) {
                 sidebar.frame(width: 320)
                 Divider()
-                VStack(spacing: 18) {
+                VStack(spacing: 12) {
                     banner
+                    modeHint
                     editor
                 }.padding(22).background(paper)
             }
@@ -65,7 +66,7 @@ struct Workspace: View {
         .frame(minWidth: 855, minHeight: 590)
         .background(scheme == .light ? Color(red: 0.972, green: 0.969, blue: 0.96) : Color(white: 0.118))
         .tint(.coral)
-        .sheet(isPresented: $model.showAgents) { Agents(model: model) }
+        .sheet(item: $model.managingKind) { Agents(model: model, kind: $0) }
         .overlay(alignment: .bottom) {
             if !model.notice.isEmpty {
                 Label(model.notice, systemImage: "checkmark.circle.fill")
@@ -78,22 +79,17 @@ struct Workspace: View {
         }
     }
     private var header: some View {
-        ZStack {
-            HStack(spacing: 9) {
-                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 32, height: 32)
-                Text("Prompt Switch").font(.system(size: 16, weight: .bold, design: .rounded))
-                Spacer()
-                Button(action: model.stopAll) { Label("全部停用", systemImage: "power") }
-                    .buttonStyle(Press()).disabled(model.state.active.isEmpty)
-                    .help("停用两类提示词，保留 Agent 接入设置")
-            }.padding(.leading, 81).padding(.trailing, 22)
+        HStack(spacing: 9) {
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 32, height: 32)
+            Text("Prompt Switch").font(.system(size: 16, weight: .bold, design: .rounded))
+            Spacer(minLength: 0)
             HStack(spacing: 2) {
                 ForEach(Kind.allCases) { tab in
                     Button { model.switchTab(tab) } label: {
                         Label(tab.title, systemImage: tab == .system ? "square.stack.3d.up" : "text.badge.plus")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(model.kind == tab ? Color.primary : Color.secondary)
-                            .padding(.horizontal, 17).frame(height: 32)
+                            .padding(.horizontal, 11).frame(height: 32)
                             .background {
                                 if model.kind == tab {
                                     RoundedRectangle(cornerRadius: 9).fill(paper)
@@ -101,11 +97,28 @@ struct Workspace: View {
                                         .matchedGeometryEffect(id: "tab", in: tabs)
                                 }
                             }.contentShape(Rectangle())
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.plain).help(tab.summary)
                 }
             }.padding(3).background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
-        }.frame(height: 68)
+            Spacer(minLength: 0)
+            Button(action: model.stopAll) { Label("全部停用", systemImage: "power") }
+                .buttonStyle(Press()).disabled(model.state.active.isEmpty)
+                .help("停用两类提示词，保留 Agent 接入设置")
+        }.padding(.leading, 81).padding(.trailing, 22).frame(height: 68)
             .background(HeaderDragArea())
+    }
+    private var modeHint: some View {
+        HStack(spacing: 6) {
+            if model.kind == .append && model.state.active[.system] != nil {
+                Label("系统覆盖已开启。要恢复内置提示词，请先停用覆盖。", systemImage: "exclamationmark.triangle")
+                Button("查看覆盖") { model.switchTab(.system) }.buttonStyle(.link)
+            } else {
+                Image(systemName: model.kind == .append ? "text.badge.plus" : "exclamationmark.triangle")
+                    .foregroundStyle(model.kind == .append ? Color.pine : Color.orange)
+                Text(model.kind.summary)
+            }
+            Spacer(minLength: 0)
+        }.font(.callout).foregroundStyle(.secondary).padding(.horizontal, 4)
     }
     private var sidebar: some View {
         VStack(spacing: 0) {
@@ -131,7 +144,7 @@ struct Workspace: View {
                 Label("导入 Markdown", systemImage: "square.and.arrow.down").frame(maxWidth: .infinity, alignment: .leading).padding(20).contentShape(Rectangle())
             }.buttonStyle(.plain).foregroundStyle(.secondary)
             Divider().padding(.horizontal, 15)
-            Button { model.showAgents = true } label: {
+            Button { model.managingKind = model.kind } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "point.3.connected.trianglepath.dotted").font(.title2)
                         .frame(width: 36, height: 36).background(paper, in: RoundedRectangle(cornerRadius: 10))
@@ -240,7 +253,7 @@ struct Workspace: View {
                 Text(live).font(.system(size: 23, weight: .bold)).lineLimit(1)
                     .contentTransition(.opacity).frame(maxWidth: 306, alignment: .leading)
                 if model.active == nil || model.connected == 0 {
-                    Button { model.showAgents = true } label: {
+                    Button { model.managingKind = model.kind } label: {
                         HStack(spacing: 4) {
                             Text(model.connected == 0 ? "接入 Agent" : "管理接入范围")
                             Image(systemName: "arrow.up.right").font(.caption)

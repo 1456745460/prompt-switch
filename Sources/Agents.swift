@@ -3,7 +3,7 @@ import SwiftUI
 struct Agents: View {
     @Bindable var model: Model
     @Environment(\.dismiss) private var dismiss
-    @State private var kind: Kind = .system
+    @State var kind: Kind
     @State private var agent: Agent = .pi
     @State private var errors: [Agent: String] = [:]
     @State private var report = ""
@@ -33,21 +33,28 @@ struct Agents: View {
         return "启用时将全局规则链接到共享模板，停用时撤下该文件。其他规则文件仍可生效。"
     }
     private func toggle() {
-        let alert = NSAlert()
         let connecting = record == nil
-        alert.messageText = (connecting ? "接入 " : "解除接管 ") + agent.rawValue + " 的" + kind.title + "？"
+        let title = (connecting ? "接入 " : "解除接管 ") + agent.rawValue + " 的" + kind.title + "？"
+        let active = model.state.template(model.state.active[kind])
         let action: String
         if connecting {
             if wrapper { action = "将创建专用启动命令。" }
             else {
-                let active = model.state.template(model.state.active[kind])
-                action = (existing ? "原件会先备份。" : "") + (active.map { "将应用「\($0.name)」。" } ?? "当前处于停用状态，接入后会立即撤下该覆盖入口。")
+                action = (existing ? "原件会先备份。" : "") + (active.map { "将应用「\($0.name)」。" } ?? "当前处于停用状态，接入后会立即撤下该提示词入口。")
             }
         } else { action = "将还原接入前的文件或配置，移除本工具创建的入口。" }
-        alert.informativeText = "~/\(path ?? "")\n\n" + action + "\n\n" + detail
-        alert.addButton(withTitle: connecting ? "确认接入" : "恢复并解除")
-        alert.addButton(withTitle: "取消")
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let details = "~/\(path ?? "")\n\n" + action + "\n\n" + detail
+        if connecting, kind == .system, let active {
+            guard Model.confirmRisk(title: "接入 \(agent.rawValue) 并用「\(active.name)」覆盖系统提示词？",
+                                    details: details, action: "接入并覆盖") else { return }
+        } else {
+            let alert = NSAlert()
+            alert.messageText = title
+            alert.informativeText = details
+            alert.addButton(withTitle: connecting ? "确认接入" : "恢复并解除")
+            alert.addButton(withTitle: "取消")
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
         model.run {
             if connecting { try lib.connect(agent, kind) }
             else { try lib.disconnect(agent, kind) }
@@ -78,7 +85,7 @@ struct Agents: View {
                 Spacer()
                 Picker("类型", selection: $kind) {
                     ForEach(Kind.allCases) { tab in Text(tab.title).tag(tab) }
-                }.labelsHidden().pickerStyle(.segmented).frame(width: 254)
+                }.labelsHidden().pickerStyle(.segmented).frame(width: 354)
             }
             HStack(spacing: 0) {
                 VStack(spacing: 4) {
@@ -150,6 +157,6 @@ struct Agents: View {
                 Button("完成") { dismiss() }.keyboardShortcut(.defaultAction)
             }
         }.padding(24).frame(width: 690).tint(.coral)
-            .onAppear { kind = model.kind; refresh() }.onChange(of: kind) { refresh() }
+            .onAppear { refresh() }.onChange(of: kind) { refresh() }
     }
 }

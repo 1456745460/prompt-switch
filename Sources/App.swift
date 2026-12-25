@@ -4,11 +4,12 @@ import UniformTypeIdentifiers
 @Observable final class Model {
     let library: Library
     var state: LibraryState
-    var kind = Kind.system
+    var kind = Kind.append
     var selection: UUID
     var draft = ""
     var original = ""
-    var showAgents = false
+    var managingKind: Kind?
+    private let confirmOverride: (Template, [Agent]) -> Bool
     var preview = true
     var missing = false
     var notice = ""
@@ -20,12 +21,13 @@ import UniformTypeIdentifiers
     var connected: Int { state.bindings.filter { $0.kind == kind }.count }
     var motion: Animation? { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .snappy(duration: 0.26) }
 
-    init(_ library: Library) throws {
+    init(_ library: Library, confirmOverride: @escaping (Template, [Agent]) -> Bool = Model.askToOverride) throws {
         self.library = library
+        self.confirmOverride = confirmOverride
         let data = library.state
         state = data
-        guard let id = data.active[.system] ?? data.defaults[.system], data.template(id) != nil else {
-            throw Problem("模板索引缺少系统模板，请检查 config.json。")
+        guard let id = data.active[.append] ?? data.defaults[.append], data.template(id)?.kind == .append else {
+            throw Problem("模板索引缺少追加模板，请检查 config.json。")
         }
         selection = id
         let body = try? library.text(id)
@@ -92,22 +94,41 @@ import UniformTypeIdentifiers
         guard tab != kind, let id = selections[tab] ?? state.active[tab] ?? state.defaults[tab] else { return }
         select(id)
     }
+    static func confirmRisk(title: String, details: String, action: String) -> Bool {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = title
+        alert.informativeText = Kind.system.summary + "如果只想添加个人规则，请使用「追加提示词」。\n\n" + details
+        alert.addButton(withTitle: "取消")
+        alert.addButton(withTitle: action).hasDestructiveAction = true
+        return alert.runModal() == .alertSecondButtonReturn
+    }
+    private static func askToOverride(_ template: Template, _ agents: [Agent]) -> Bool {
+        let scope = agents.isEmpty ? "目前仅在本地启用，接入 Agent 后生效。" : "影响范围：" + agents.map(\.rawValue).joined(separator: "、")
+        return confirmRisk(title: "用「\(template.name)」覆盖系统提示词？", details: scope, action: "确认覆盖")
+    }
     func activate(_ tab: Kind, _ id: UUID?) {
-        if id == selection && !save() { return }
-        if id != nil && !state.bindings.contains(where: { $0.kind == tab }) {
+        guard state.active[tab] != id else { return }
+        let agents = state.bindings.filter { $0.kind == tab }.map(\.agent)
+        if id != nil && agents.isEmpty {
             let alert = NSAlert()
             alert.messageText = "还没有 Agent 接入\(tab.title)"
             alert.informativeText = "可以先接入 Agent，也可以仅切换本地模板，稍后再连接。"
             for action in ["管理 Agent", "仅切换本地", "取消"] { alert.addButton(withTitle: action) }
             switch alert.runModal() {
-            case .alertFirstButtonReturn: showAgents = true; return
+            case .alertFirstButtonReturn: managingKind = tab; return
             case .alertSecondButtonReturn: break
             default: return
             }
         }
+        if tab == .system, let id {
+            guard let template = state.template(id), confirmOverride(template, agents) else { return }
+        }
+        if id == selection && !save() { return }
         run {
             try library.activate(tab, id)
-            if !state.bindings.contains(where: { $0.kind == tab }) {
+            if agents.isEmpty {
                 toast(id == nil ? "已停用本地模板" : "已切换本地模板 · 接入 Agent 后生效")
             } else {
                 toast(id == nil ? "已停用 · 新会话生效" : "已切换 · 新会话或重新加载后生效")
@@ -183,6 +204,7 @@ import UniformTypeIdentifiers
     }
 }
 
+#if !TESTING
 @main final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var model: Model!
     private var window: NSWindow!
@@ -229,7 +251,7 @@ import UniformTypeIdentifiers
     }
     @objc func save() { model.save() }
     @objc func add() { model.add() }
-    @objc func manage() { showWindow(); model.showAgents = true }
+    @objc func manage() { showWindow(); model.managingKind = model.kind }
     @objc func stop() { model.stopAll() }
     @objc func pick(_ sender: NSMenuItem) {
         guard let kind = Kind(rawValue: sender.representedObject as? String ?? "") else { return }
@@ -285,3 +307,4 @@ import UniformTypeIdentifiers
         menu.addItem(withTitle: "退出", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
     }
 }
+#endif

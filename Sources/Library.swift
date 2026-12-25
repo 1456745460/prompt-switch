@@ -1,9 +1,12 @@
 import Foundation
 
 enum Kind: String, Codable, CaseIterable, Identifiable {
-    case system, append
+    case append, system
     var id: Self { self }
-    var title: String { self == .system ? "全局系统提示词" : "追加提示词" }
+    var title: String { self == .append ? "追加提示词（推荐）" : "覆盖系统提示词（高级）" }
+    var summary: String {
+        self == .append ? "保留 Agent 内置提示词，追加个人规则。" : "用所选模板替换 Agent 的基础提示词，可能改变工具使用和编码行为。"
+    }
     var file: String { self == .system ? "SYSTEM.md" : "APPEND_SYSTEM.md" }
     var off: String { self == .system ? "使用内置提示词" : "不追加提示词" }
 }
