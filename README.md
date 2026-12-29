@@ -1,99 +1,111 @@
 <p align="center">
-  <img src="docs/images/icon.png" width="100" height="100" alt="Prompt Switch 应用图标">
+  <img src="docs/images/icon.png" width="96" height="96" alt="Prompt Switch 图标">
 </p>
 
-<h1 align="center">Prompt Switch</h1>
+<h1 align="center">Prompt Switch 2.0</h1>
+
+<p align="center"><strong>在 macOS 菜单栏和 Windows 托盘切换提示词，按需为七个编程 Agent 分配 Skill。</strong></p>
 
 <p align="center">
-  <strong>在 Mac 菜单栏切换提示词，让多个编程 Agent 共用一份 Markdown。</strong>
+  <a href="https://github.com/1456745460/prompt-switch/raw/refs/heads/main/downloads/Prompt-Switch-2.0-macOS-arm64.zip"><strong>下载 macOS · Apple Silicon（4.4 MB）</strong></a>
+  · <a href="https://github.com/1456745460/prompt-switch/raw/refs/heads/main/downloads/Prompt-Switch-2.0-Windows-x64.zip"><strong>下载 Windows · x64（4.0 MB）</strong></a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/1456745460/prompt-switch/raw/refs/heads/main/downloads/Prompt-Switch-1.1-arm64.zip"><strong>↓ 下载 Prompt Switch 1.1</strong></a>
-  &nbsp; · &nbsp; <a href="#快速上手">快速上手</a>
-  &nbsp; · &nbsp; <a href="#支持的-agent">支持的 Agent</a>
-  &nbsp; · &nbsp; <a href="#从源码构建">从源码构建</a>
-</p>
+![Skill 管理示例，选择保留版本并勾选使用它的 Agent](docs/images/skills.png)
 
-<p align="center"><sub>macOS 14+　·　Apple Silicon　·　ZIP 约 1.3 MB　·　SwiftUI + AppKit</sub></p>
+## 安装与升级
 
-![Prompt Switch 主窗口。左侧管理模板，右侧阅读 Markdown，顶部显示已启用的模板和接入数量。](docs/images/workspace.png)
-
-## 一份规则，多个 Agent
-
-如果你希望 Pi、Codex 和 Grok 都用中文回答、保留英文术语、完成代码修改后报告测试结果，把这些要求写进同一份**追加提示词**即可。下次改动时，按一次 `⌘ S`，各个 Agent 在重新加载时就能读到新版。
-
-默认打开**追加提示词（推荐）**。只想补充个人规则时，保持**覆盖系统提示词（高级）**停用即可。两类模板可以同时启用，启用追加模板不会自动取消已有的系统覆盖。
-
-系统覆盖会替换 Agent 的基础提示词，可能改变工具使用和编码行为。从主窗口或菜单栏启用、切换覆盖模板，以及在覆盖已开启时接入新 Agent，都需要先确认风险。
-
-| 你想做什么 | 在 Prompt Switch 中操作 |
+| 平台 | 安装方法 |
 | --- | --- |
-| 保留 Agent 的内置行为，只统一沟通习惯 | 只启用「追加提示词（推荐）」 |
-| 自定义角色和工作方式 | 在「覆盖系统提示词（高级）」中选择模板并确认覆盖 |
-| 先浏览其他模板 | 单击模板名称即可阅读，点击「编辑」修改内容 |
-| 整理常用模板 | 拖动名称或图标排序，右键设为默认或删除 |
-| 暂停所有自定义提示词 | 点击「全部停用」，保留接入关系 |
-| 恢复接入前的配置 | 在「管理 Agent」中选择对应分类和 Agent，点击「恢复并解除」 |
+| macOS 14+ · Apple Silicon | 解压后将 `Prompt Switch.app` 拖入「应用程序」。当前版本使用本地签名，尚未经过 Apple 公证。 |
+| Windows 10 / 11 · x64 | 解压后运行 `PromptSwitch.exe`。界面依赖 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。 |
 
-## 快速上手
-
-1. **安装**　[下载 ZIP](https://github.com/1456745460/prompt-switch/raw/refs/heads/main/downloads/Prompt-Switch-1.1-arm64.zip)，解压后将 `Prompt Switch.app` 拖入「应用程序」，从 Spotlight 打开。
-2. **选择模板**　首次启动时，两类提示词都处于停用状态。在默认展示的「追加提示词（推荐）」中试试内置的「中文交流」。也可以按 `⌘ N` 新建模板，或从左下角导入 Markdown 文件。
-3. **接入 Agent**　按 `⌘ ,` 打开「管理 Agent」，确认分类和目标文件。想保留现有 Markdown 供继续编辑时，先点「导入原件」，再确认接入。
-4. **启用并验证**　回到主窗口点击「启用模板」，新建 Agent 会话或执行它支持的重新加载命令。绿色圆点表示已启用，星标表示默认模板。
-
-> [!IMPORTANT]
-> 接入时会先备份原件。若该分类处于停用状态，确认接入会立即撤下对应的提示词入口。需要恢复原件时请选择「恢复并解除」。项目目录中的规则仍按各 Agent 的优先级加载。
+**从 1.x 升级**时先退出旧版。2.0 会读取原有模板、接入记录、历史和备份。首次修改旧版 Mac 配置时，应用会将原配置保存到 `~/.prompt-switch/config-before-2.json`。
 
 <details>
-<summary><strong>首次打开与下载校验</strong></summary>
+<summary>下载校验 · SHA-256</summary>
 
-此版本使用本地临时签名（ad hoc），尚未经过 Apple 公证。若 macOS 提示无法验证开发者，请先核对来源和校验值。确认信任后，可在「系统设置 → 隐私与安全性」中为该应用选择「仍要打开」。也可以按下方步骤从源码构建。
-
-在下载目录中运行以下命令。
-
-```sh
-shasum -a 256 Prompt-Switch-1.1-arm64.zip
+```text
+5b27b4513d40814cc1684edb04930fd9517ca946dae40b9af4cd6351d8f9b079  Prompt-Switch-2.0-macOS-arm64.zip
+d28b3c0e0ab6b73fa97562f5d30007872581d86f17e850864b9ea0cb18451853  Prompt-Switch-2.0-Windows-x64.zip
 ```
-1.1 版 ZIP 的 SHA-256 为 `66fd129357c643cf6f631063668f987928a1f0cccf1d99a55fdc8cf343613dc3`。
 
 </details>
 
+## 让多个 Agent 共用一份提示词
+
+1. 在「追加提示词」中选择内置的「中文交流」，也可以新建模板或导入 UTF-8 Markdown 文件。
+2. 打开「管理 Agent」，选择分类和 Agent，核对目标路径。需要继续编辑已有规则时，先点「导入原件」。
+3. 确认接入后点击「启用模板」，再新建 Agent 会话或重新加载。以后可直接从菜单栏或托盘切换模板。
+
+> [!IMPORTANT]
+> 首次使用时两类提示词均停用。接入时应用会备份原件，停用状态下会立即撤下对应的规则入口。要找回原件，请在「管理 Agent」中选择「恢复并解除」。
+
+**追加提示词**适合统一语言、编码习惯和测试要求。**覆盖系统提示词**会替换 Agent 的基础提示词，可能改变工具使用和编码行为，启用前需要确认。两个分类可以同时生效，各自启用一份模板。
+
+## 管理共享 Skill
+
+1. **扫描**　打开「Skill 管理」或点击「扫描本机」。应用按目录名归组，检查七个 Agent 的 Skill 目录和 `~/.agents/skills/`，跳过隐藏目录及 Codex 的 `.system`。
+2. **比较**　选择同名 Skill，查看「保留版本」和「差异文件」。版本号相同表示目录结构、文件内容、执行位和内部链接目标一致。
+3. **分配**　选择保留版本，勾选需要的 Agent，点击「接管并应用」。应用备份原有目录和链接，将完整版本放入 `~/.prompt-switch/skills/`，通过 macOS 符号链接或 Windows 本地 NTFS 目录联接分配给选中的 Agent。
+4. **维护**　点击「＋」新建，或导入包含 `SKILL.md` 和附属资源的文件夹。编辑后点击「保存并应用」。全部取消勾选可停用所有直接入口并保留共享版本。
+
+> [!NOTE]
+> 「含公共目录」表示其他工具也可能通过 `~/.agents/skills/` 读取该 Skill。接管时会移出公共目录中的同名入口，依赖这个入口的工具也会受到影响。左侧数量只统计直接入口。
+
 ## 支持的 Agent
 
-两类提示词分别接入，每类可启用一个模板，也可以全部停用。下表列出默认配置位置。
+`~` 表示当前用户的主目录。两类提示词和每个 Skill 都可以独立选择接入范围。
 
-| Agent | 追加提示词（推荐） | 覆盖系统提示词（高级） |
+| Agent | 追加提示词 | 覆盖系统提示词 | Skill 目录 |
+| --- | --- | --- | --- |
+| Pi | `~/.pi/agent/APPEND_SYSTEM.md` | `~/.pi/agent/SYSTEM.md` | `~/.pi/agent/skills/` |
+| OMP | `~/.omp/agent/APPEND_SYSTEM.md` | `~/.omp/agent/SYSTEM.md` | `~/.omp/agent/skills/` |
+| Codex | `~/.codex/AGENTS.md`，优先使用已有的 `AGENTS.override.md` | `~/.codex/config.toml` 中的 `model_instructions_file` | `~/.codex/skills/` |
+| Grok | `~/.grok/rules/global.md` | `~/.prompt-switch/bin/ps-grok` | `~/.grok/skills/` |
+| Claude Code | `~/.claude/CLAUDE.md` | `~/.prompt-switch/bin/ps-claude` | `~/.claude/skills/` |
+| Gemini CLI | `~/.gemini/GEMINI.md` | `~/.prompt-switch/bin/ps-gemini` | `~/.gemini/skills/` |
+| OpenCode | `~/.config/opencode/AGENTS.md` | 仅支持追加规则 | `~/.config/opencode/skills/` |
+
+Grok、Claude Code 和 Gemini CLI 通过专用命令加载系统覆盖。接入后在「管理 Agent」点击「复制启动命令」，粘贴到终端运行。Windows 命令带有 `.cmd` 后缀，可直接在 PowerShell 中使用。
+
+## 常用操作
+
+| 操作 | macOS | Windows |
 | --- | --- | --- |
-| Pi | `~/.pi/agent/APPEND_SYSTEM.md` | `~/.pi/agent/SYSTEM.md` |
-| OMP | `~/.omp/agent/APPEND_SYSTEM.md` | `~/.omp/agent/SYSTEM.md` |
-| Codex | `~/.codex/AGENTS.md`，优先使用已有的 `AGENTS.override.md` | `~/.codex/config.toml` 中的 `model_instructions_file` |
-| Grok | `~/.grok/rules/global.md` | `~/.prompt-switch/bin/ps-grok` |
-| Claude Code | `~/.claude/CLAUDE.md` | `~/.prompt-switch/bin/ps-claude` |
-| Gemini CLI | `~/.gemini/GEMINI.md` | `~/.prompt-switch/bin/ps-gemini` |
-| OpenCode | `~/.config/opencode/AGENTS.md` | 仅支持追加规则 |
+| 新建 | `⌘ N` | `Ctrl+N` |
+| 保存 | `⌘ S` | `Ctrl+S` |
+| 管理 Agent | `⌘ ,` | `Ctrl+,` |
+| 关闭窗口，保留菜单栏或托盘 | `⌘ W` | `Ctrl+W` |
+| 退出 | `⌘ Q` | `Ctrl+Q` |
 
-**Grok、Claude Code 和 Gemini CLI** 的系统提示词通过专用启动命令传入。接入后，在「管理 Agent」里点击「复制启动命令」，粘贴到终端运行。通过原始命令启动时，这项系统提示词覆盖不会生效。
+拖动模板或按 `Alt + ↑ / ↓` 排序。右键可重命名、创建副本、设为默认、查看历史或重新载入。绿色圆点表示已启用，星标表示默认模板。
 
-## 本地存储与恢复
+## 备份与恢复
 
-Prompt Switch 把模板、历史版本和接入备份保存在 `~/.prompt-switch/`。应用通过符号链接、配置项或启动命令引用当前模板，退出应用后仍可使用。若其他工具修改了托管入口，可在「管理 Agent」中点击「检查连接」查看冲突路径。
+数据保存在 `~/.prompt-switch/`。Windows 首次创建模板库时会检测文件符号链接权限，权限不足时改用文件同步。关闭窗口会释放编辑进程，已应用的配置在退出后仍可使用。
 
-需要卸载时，先在两个分类中分别为已接入的 Agent 执行「恢复并解除」，再移除应用。保留数据目录即可保留模板和备份。
+- **提示词**　在「管理 Agent」中点击「检查连接」定位冲突。选择「停用全部提示词」可保留接入关系，选择「恢复并解除」可还原原文件或配置。
+- **Skill**　在「•••」中查看备份。接管的 Skill 可通过「恢复并解除」还原原入口，新建或导入的 Skill 可通过「删除 Skill」归档。备份和归档位于 `skill-backups/`。
+- **卸载**　先分别恢复两类提示词和已接管的 Skill，再退出并移除应用。保留数据目录即可保留模板和备份。
 
 ## 从源码构建
 
-安装 Xcode Command Line Tools 或 Xcode 后，在终端执行以下命令。构建产物使用当前 Mac 的处理器架构。
+macOS 和 Windows 共用 `Sources/` 中的 Go 代码、Wails 3 桌面入口及 `Sources/web/` 界面。需要 Go 1.26 或更新版本，macOS 打包还需要 Xcode Command Line Tools。
 
 ```sh
-git clone git@github.com:1456745460/prompt-switch.git
+git clone https://github.com/1456745460/prompt-switch.git
 cd prompt-switch
-make test
-make app
-open "Prompt Switch.app"
+make test       # 运行测试
+make app        # 构建 macOS 应用
+make windows    # 交叉编译 Windows x64
+make dist       # 构建两端并输出 ZIP 到 downloads/
 ```
 
-执行 `make dist` 会重新构建应用并生成 `downloads/Prompt-Switch-<版本>-<架构>.zip`，同时输出 SHA-256。
+Windows PowerShell 可直接运行以下命令构建。
 
-如果使用完整 Xcode，且默认 SDK 路径不可用，可用 `make SDK="$(xcrun --sdk macosx --show-sdk-path)" test app` 指定 SDK。测试在临时目录中运行。
+```powershell
+go test ./Sources
+go run github.com/tc-hib/go-winres@v0.3.3 simply --manifest gui --icon Tools/App.ico --arch amd64 --out Sources/rsrc --product-name "Prompt Switch" --product-version 2.0.0.0
+go build -trimpath -tags production,purego -ldflags="-s -w -H windowsgui" -o PromptSwitch.exe ./Sources
+```

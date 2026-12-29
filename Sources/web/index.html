@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prompt Switch</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="/wails/runtime.js"></script>
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong><img src="icon.png" alt="" width="35" height="35" />Prompt Switch</strong>
+      <nav aria-label="工作区">
+        <button id="append">追加提示词</button><button id="system">覆盖系统提示词</button
+        ><button id="skills">Skill 管理</button>
+      </nav>
+      <button id="stop">停用全部提示词</button>
+    </header>
+    <main>
+      <aside>
+        <div class="row">
+          <h2 id="library">模板库</h2>
+          <span id="count"></span><button id="new" title="新建" aria-label="新建">＋</button>
+        </div>
+        <input id="filter" type="search" placeholder="搜索 Skill" aria-label="搜索 Skill" hidden />
+        <div id="list" aria-label="列表"></div>
+        <div class="tools">
+          <button id="import">导入 Markdown</button><button id="rescan" hidden>扫描本机</button>
+        </div>
+        <button id="manage">管理 Agent</button>
+      </aside>
+      <section id="panel">
+        <div id="summary">
+          <canvas aria-hidden="true"></canvas>
+          <div id="status"></div>
+          <h1 id="live"></h1>
+          <button id="scope"></button>
+        </div>
+        <div id="hint"></div>
+        <div id="distribution" hidden>
+          <div class="row">
+            <h2>启用范围</h2>
+            <span id="range"></span><button id="all">全选</button><button id="none">全不选</button>
+          </div>
+          <div id="checks"></div>
+          <div id="origins" class="row">
+            <label for="version">保留版本</label
+            ><select id="version"></select
+            ><button id="compare">差异文件</button>
+          </div>
+          <div id="info"></div>
+        </div>
+        <article>
+          <div class="row">
+            <h2 id="title"></h2>
+            <button aria-label="更多操作" title="更多操作" id="more">•••</button><span class="spacer"></span
+            ><button id="edit">编辑</button><button id="activate" class="primary">启用模板</button>
+          </div>
+          <div id="preview" tabindex="0"></div>
+          <textarea
+            id="editor"
+            aria-label="Markdown 编辑器"
+            spellcheck="false"
+            autocorrect="off"
+            autocapitalize="off"
+            hidden
+          ></textarea>
+          <footer>
+            <span id="size"></span><span class="spacer"></span><span id="dirty"></span
+            ><button id="save">保存</button>
+          </footer>
+        </article>
+        <div id="empty" hidden></div>
+      </section>
+    </main>
+    <div id="toast" role="status"></div>
+    <dialog id="box" aria-labelledby="question">
+      <form method="dialog">
+        <h2 id="question"></h2>
+        <div id="message"></div>
+        <input id="name" aria-label="名称" autocomplete="off" />
+        <div id="choices"></div>
+      </form>
+    </dialog>
+    <dialog id="agents" aria-label="管理 Agent">
+      <div class="row">
+        <h2>管理 Agent</h2>
+        <span class="spacer"></span>
+        <nav><button id="rules">追加提示词</button><button id="override">覆盖系统提示词</button></nav>
+      </div>
+      <div id="connections">
+        <div id="agentList"></div>
+        <div id="agentDetail"></div>
+      </div>
+      <div class="row">
+        <button id="inspect">检查连接</button><button id="folder">打开数据目录</button
+        ><span id="report"></span><span class="spacer"></span
+        ><button id="done" class="primary">完成</button>
+      </div>
+    </dialog>
+  </body>
+</html>
