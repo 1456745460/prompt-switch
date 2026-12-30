@@ -50,6 +50,23 @@
             ><button id="compare">差异文件</button>
           </div>
           <div id="info"></div>
+          <div class="row" id="github">
+            <label for="githubURL">GitHub 地址</label>
+            <input
+              id="githubURL"
+              type="url"
+              placeholder="留空表示内置或私人创建"
+              title="公开仓库或包含 SKILL.md 的 GitHub 目录地址"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              aria-invalid="false"
+              aria-describedby="updateStatus"
+            />
+            <button id="checkUpdate" hidden>检查更新</button>
+            <button id="updateSkill" class="primary" hidden>一键更新</button>
+          </div>
+          <div id="updateStatus" role="status"></div>
         </div>
         <article>
           <div class="row">

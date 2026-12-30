@@ -1,6 +1,7 @@
 package main
 
 import (
+	"archive/zip"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -124,6 +125,30 @@ func (l library) begin(dir string) (t *transaction, lock *os.File, err error) {
 	return t, lock, nil
 }
 func (l library) run(q request) (out response, err error) {
+	// 网络请求在事务外完成，提交时再次核对本机版本。
+	var archive *zip.Reader
+	if q.Op == "check" || q.Op == "update" {
+		current, err := l.run(request{Op: "detail", Name: q.Name})
+		if err != nil {
+			return out, err
+		}
+		d := current.Detail
+		if !d.Managed || len(d.Issues) != 0 || d.GitHubURL == "" || d.Token != q.Token {
+			return out, errors.New("请重新扫描并确认 Skill 已托管、入口正常且已配置 GitHub 地址")
+		}
+		source, err := parseGitHub(d.GitHubURL)
+		if err != nil {
+			return out, err
+		}
+		if q.Op == "check" {
+			out.Update, err = source.check(l.entry(shared, q.Name), q.Name, d.Installed)
+			return out, err
+		}
+		archive, err = source.download()
+		if err != nil {
+			return out, err
+		}
+	}
 	t, lock, err := l.begin("skills")
 	if err != nil {
 		return out, err
@@ -144,7 +169,7 @@ func (l library) run(q request) (out response, err error) {
 			return out, err
 		}
 		defer func() { err = errors.Join(err, t.recover()) }()
-		if err = t.prepare(q); err != nil {
+		if err = t.prepare(q, archive); err != nil {
 			return out, err
 		}
 		if err = t.commit(); err != nil {

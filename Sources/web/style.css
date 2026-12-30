@@ -441,6 +441,27 @@ label {
 #origins {
   margin-block: 12px 6px;
 }
+#github {
+  margin-top: 10px;
+}
+#githubURL {
+  flex: 1;
+  font-size: 13px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+#githubURL[aria-invalid='true'] {
+  border-color: var(--accent);
+}
+#updateStatus:not(:empty) {
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+#updateStatus.warning {
+  color: var(--warn);
+}
 #version {
   flex: 1;
   background: var(--paper);

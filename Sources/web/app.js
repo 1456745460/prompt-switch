@@ -21,6 +21,8 @@ let original = '',
   dirty = false,
   missing = false
 let enabled = new Set()
+let update = {}
+const githubURL = () => $('githubURL').value.trim()
 let working = false
 const isSkill = () => kind === 'skills'
 const templates = () => state.Templates.filter((t) => t.Kind === kind)
@@ -171,7 +173,8 @@ function updateButtons() {
     isSkill() &&
     detail &&
     (enabled.size !== detail.enabled.length || detail.enabled.some((a) => !enabled.has(a)))
-  const changed = draft !== original || Boolean(scopeChanged)
+  const urlChanged = detail && githubURL() !== detail.githubURL
+  const changed = draft !== original || Boolean(scopeChanged || urlChanged)
   if (dirty !== changed) {
     dirty = changed
     call('Dirty', dirty)
@@ -185,6 +188,7 @@ function updateButtons() {
   const active = current && state.Active[kind] === current.Id
   $('activate').classList.toggle('primary', !active)
   if (isSkill()) {
+    if (detail) renderUpdate()
     $('range').textContent = enabled.size + ' / 7'
     const repair = detail?.issues.length > 0
     $('activate').textContent = !detail?.managed ? '接管并应用' : repair ? '修复并应用' : '保存并应用'
@@ -313,6 +317,10 @@ async function select(tab, id, edit = false, loaded) {
   if (tab === 'skills') {
     const next = loaded || (id ? (await call('Skills', { Op: 'detail', Name: id })).detail : null)
     detail = next
+    const updated = update.installing && next?.installed === update.revision
+    update = updated ? { revision: next.installed, local: next.installed } : {}
+    $('githubURL').value = detail?.githubURL || ''
+    $('githubURL').setAttribute('aria-invalid', 'false')
     enabled = new Set(next?.enabled || [])
     origin = next?.versions.find((v) => v.group) || next?.versions[0]
     text = origin?.body || ''
@@ -336,7 +344,10 @@ async function select(tab, id, edit = false, loaded) {
   header()
   renderList()
   renderEditor()
-  if (detail) renderSkills()
+  if (detail) {
+    renderSkills()
+    if (detail.githubURL && !detail.issues.length && !update.revision) checkUpdate()
+  }
 }
 async function leave() {
   if (!dirty) return true
@@ -346,6 +357,8 @@ async function leave() {
   draft = original
   if (detail) {
     enabled = new Set(detail.enabled)
+    $('githubURL').value = detail.githubURL
+    $('githubURL').setAttribute('aria-invalid', 'false')
     renderSkills()
   }
   renderEditor()
@@ -456,6 +469,84 @@ async function scan() {
   const preferred = catalog.find((s) => s.name === selections.skills) || catalog[0]
   await select('skills', preferred?.name)
 }
+const urlError = '请填写公开仓库或目录地址，例如 https://github.com/owner/repo/tree/main/skills/demo'
+function validGitHubURL(address) {
+  if (!address) return true
+  try {
+    const url = new URL(address)
+    if (url.origin !== 'https://github.com' || url.username || url.password || url.search) return false
+    const [, owner, repo, view, branch, ...path] = url.pathname.replace(/\/$/, '').split('/')
+    if (!owner || !repo) return false
+    if (view === undefined) return true
+    return !!branch && (view === 'tree' || (view === 'blob' && path.at(-1) === 'SKILL.md'))
+  } catch {
+    return false
+  }
+}
+function renderUpdate() {
+  const changed = githubURL() !== detail.githubURL
+  const inactive = changed || !detail.githubURL || detail.issues.length > 0
+  $('checkUpdate').hidden = inactive
+  $('checkUpdate').disabled = !!(update.checking || update.installing)
+  $('updateSkill').hidden = inactive || !update.available
+  $('updateSkill').disabled = dirty || !!update.installing
+  const invalid = $('githubURL').getAttribute('aria-invalid') === 'true'
+  let message = ''
+  if (invalid) message = urlError
+  else if (changed) message = githubURL() ? '保存后自动检查更新' : '保存后停止检查更新'
+  else if (update.checking) message = '正在检查 GitHub 最新版本…'
+  else if (update.installing) message = '正在下载并校验更新…'
+  else if (update.error) message = update.error
+  else if (update.available) {
+    const status = detail.installed ? '发现新版本' : '本地内容与 GitHub 有差异'
+    message = dirty ? '请先保存或放弃修改，再更新' : status + '，更新时会备份并替换整个 Skill 目录'
+  } else if (update.revision) {
+    message = update.local === update.revision ? '已是最新版本' : '已是最新版本 · 本地有修改'
+  }
+  $('updateStatus').classList.toggle('warning', invalid || (!changed && !!update.error))
+  if ($('updateStatus').textContent !== message) $('updateStatus').textContent = message
+}
+async function checkUpdate() {
+  const selected = detail
+  update = { checking: true }
+  renderUpdate()
+  try {
+    const result = await call('Skills', { Op: 'check', Name: selected.name, Token: selected.token })
+    if (detail === selected) update = result.update
+  } catch (error) {
+    if (detail === selected) update = { error: error.message || String(error) }
+  }
+  if (detail === selected) renderUpdate()
+}
+$('githubURL').oninput = () => {
+  $('githubURL').setAttribute('aria-invalid', 'false')
+  updateButtons()
+}
+$('checkUpdate').onclick = checkUpdate
+click('updateSkill', async () => {
+  if (dirty || !update.available) return
+  update.installing = true
+  renderUpdate()
+  $('distribution').inert = true
+  $('editor').readOnly = true
+  try {
+    const result = await call('Skills', {
+      Op: 'update',
+      Name: detail.name,
+      Token: detail.token,
+      Revision: update.revision,
+      Local: update.local,
+    })
+    await skillResult(result)
+    notify('已更新到最新版 · 原目录已备份')
+  } finally {
+    $('distribution').inert = false
+    $('editor').readOnly = false
+    update.installing = false
+    renderUpdate()
+    $('checkUpdate').focus()
+  }
+})
 function renderSkills() {
   $('checks').replaceChildren()
   for (const agent of agents) {
@@ -502,6 +593,12 @@ async function skillResult(result, edit = false) {
 }
 async function applySkill() {
   if (!origin?.group || $('activate').disabled) return false
+  if (!validGitHubURL(githubURL())) {
+    $('githubURL').setAttribute('aria-invalid', 'true')
+    renderUpdate()
+    $('githubURL').focus()
+    return false
+  }
   const list = [...enabled]
   if (!detail.managed || detail.issues.length) {
     const action = detail.managed ? '修复并应用' : '接管并应用'
@@ -523,6 +620,7 @@ async function applySkill() {
     Token: detail.token,
     Enabled: list,
     Body: draft,
+    GitHubURL: githubURL(),
   })
   await skillResult(result)
   notify('已应用 · 新会话或重新加载后生效')

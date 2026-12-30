@@ -75,6 +75,11 @@ func (d *resident) updateMenu(r result) {
 	m.AddSeparator()
 	m.Add("Skill 管理…").OnClick(func(*application.Context) { d.open("skills") })
 	m.Add("管理 Agent…").OnClick(func(*application.Context) { d.open("agents") })
+	m.Add("打开数据目录").OnClick(func(*application.Context) {
+		if err := d.app.Env.OpenFileManager(d.lib.data(), false); err != nil {
+			d.app.Dialog.Error().SetMessage("无法打开数据目录：" + err.Error()).Show()
+		}
+	})
 	m.AddSeparator()
 	m.Add("退出").OnClick(func(*application.Context) { d.exit() })
 	m.Update()

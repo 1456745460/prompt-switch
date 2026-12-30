@@ -7,8 +7,8 @@
 <p align="center"><strong>在 macOS 菜单栏和 Windows 托盘切换提示词，按需为七个编程 Agent 分配 Skill。</strong></p>
 
 <p align="center">
-  <a href="https://github.com/1456745460/prompt-switch/raw/refs/heads/main/downloads/Prompt-Switch-2.0-macOS-arm64.zip"><strong>下载 macOS · Apple Silicon（4.4 MB）</strong></a>
-  · <a href="https://github.com/1456745460/prompt-switch/raw/refs/heads/main/downloads/Prompt-Switch-2.0-Windows-x64.zip"><strong>下载 Windows · x64（4.0 MB）</strong></a>
+  <a href="https://github.com/1456745460/prompt-switch/raw/refs/heads/main/downloads/Prompt-Switch-2.0-macOS-arm64.zip"><strong>下载 macOS · Apple Silicon（4.9 MB）</strong></a>
+  · <a href="https://github.com/1456745460/prompt-switch/raw/refs/heads/main/downloads/Prompt-Switch-2.0-Windows-x64.zip"><strong>下载 Windows · x64（4.6 MB）</strong></a>
 </p>
 
 ![Skill 管理示例，选择保留版本并勾选使用它的 Agent](docs/images/skills.png)
@@ -26,8 +26,8 @@
 <summary>下载校验 · SHA-256</summary>
 
 ```text
-5b27b4513d40814cc1684edb04930fd9517ca946dae40b9af4cd6351d8f9b079  Prompt-Switch-2.0-macOS-arm64.zip
-d28b3c0e0ab6b73fa97562f5d30007872581d86f17e850864b9ea0cb18451853  Prompt-Switch-2.0-Windows-x64.zip
+613b721aa202a2521d49e15b8c6c7a186079ac8e95cd80b27a6b9ecaa888e4c5  Prompt-Switch-2.0-macOS-arm64.zip
+4879c699589720dc6dbbfaa4b52ba3b2774b07e44dab843dfa1f3518ffccefcf  Prompt-Switch-2.0-Windows-x64.zip
 ```
 
 </details>

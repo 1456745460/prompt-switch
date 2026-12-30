@@ -1,6 +1,7 @@
 package main
 
 import (
+	"archive/zip"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
@@ -15,10 +16,13 @@ type request struct {
 	Op, Name, Source, Token string
 	Enabled                 []string
 	Body                    *string
+	GitHubURL               *string
+	Revision, Local         string
 }
 type response struct {
-	Items  []item  `json:"items,omitempty"`
-	Detail *detail `json:"detail,omitempty"`
+	Items  []item        `json:"items,omitempty"`
+	Detail *detail       `json:"detail,omitempty"`
+	Update *updateStatus `json:"update,omitempty"`
 }
 
 func (t *transaction) copyPackage(source string) error {
@@ -49,7 +53,7 @@ func (t *transaction) copyPackage(source string) error {
 	}
 	return nil
 }
-func (t *transaction) prepare(q request) error {
+func (t *transaction) prepare(q request, archiveFile *zip.Reader) error {
 	for i, place := range q.Enabled {
 		if folders[place] == "" || place == public || place == shared || slices.Contains(q.Enabled[:i], place) {
 			return errors.New("无效的 Agent 选择")
@@ -74,6 +78,17 @@ func (t *transaction) prepare(q request) error {
 	ending := q.Op == "restore" || q.Op == "delete"
 	if q.Op != "create" && q.Op != "import" && q.Token != d.Token {
 		return errors.New("Skill 已在外部改变，请重新扫描后再操作")
+	}
+	if q.GitHubURL != nil && (q.Op == "apply" || q.Op == "create" || q.Op == "import") {
+		address := strings.TrimSpace(*q.GitHubURL)
+		if address != next.GitHubURL {
+			if address != "" {
+				if _, err := parseGitHub(address); err != nil {
+					return err
+				}
+			}
+			next.GitHubURL, next.Installed = address, ""
+		}
 	}
 	switch q.Op {
 	case "create", "import":
@@ -103,6 +118,7 @@ func (t *transaction) prepare(q request) error {
 			return errors.New("请选择可读取的 Skill 来源")
 		}
 		if chosen.Origin != shared {
+			next.Installed = ""
 			if err = t.copyPackage(chosen.Path); err != nil {
 				return err
 			}
@@ -127,6 +143,14 @@ func (t *transaction) prepare(q request) error {
 			archive(doc, "SKILL.md")
 			t.move(t.stage("draft"), doc)
 		}
+	case "update":
+		if err := t.stageUpdate(d, q, archiveFile); err != nil {
+			return err
+		}
+		archive(central, "previous")
+		t.move(t.stage("package"), central)
+		next.Installed = q.Revision
+		q.Enabled = d.Enabled
 	case "restore", "delete":
 		if !d.Managed {
 			return errors.New("请先接管 Skill")

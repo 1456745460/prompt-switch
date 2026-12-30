@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/sha1"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
@@ -9,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"sort"
 	"strings"
@@ -36,6 +38,8 @@ func (l library) record(name string) string       { return l.data("skill-state",
 type state struct {
 	Enabled   []string
 	Originals map[string]string // Location to the first backup directory, relative to skill-backups.
+	GitHubURL string            `json:",omitempty"`
+	Installed string            `json:",omitempty"`
 }
 type item struct {
 	Name    string   `json:"name"`
@@ -53,7 +57,9 @@ type version struct {
 	Difference string `json:"difference"`
 }
 type detail struct {
-	HasOriginals bool `json:"hasOriginals"`
+	HasOriginals bool   `json:"hasOriginals"`
+	GitHubURL    string `json:"githubURL"`
+	Installed    string `json:"installed"`
 	item
 	Versions []version `json:"versions"`
 	Token    string    `json:"token"`
@@ -84,6 +90,8 @@ func (l library) inspect(name string) (detail, error) {
 			return d, fmt.Errorf("记录损坏 %s: %w", file, err)
 		}
 		d.Managed = true
+		d.GitHubURL = d.record.GitHubURL
+		d.Installed = d.record.Installed
 		d.HasOriginals = len(d.record.Originals) > 0
 		d.Enabled = append(d.Enabled, d.record.Enabled...)
 	} else if !errors.Is(err, fs.ErrNotExist) {
@@ -170,6 +178,10 @@ func (l library) scan() ([]item, error) {
 type manifest map[string]string
 
 func fingerprint(root string) (manifest, error) {
+	return packageFiles(root, false)
+}
+
+func packageFiles(root string, git bool) (manifest, error) {
 	files := manifest{}
 	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
@@ -188,7 +200,9 @@ func fingerprint(root string) (manifest, error) {
 		}
 		switch {
 		case entry.IsDir():
-			files[relative] = "dir"
+			if !git {
+				files[relative] = "dir"
+			}
 		case info.Mode()&fs.ModeSymlink != 0:
 			target, err := os.Readlink(path)
 			if err != nil {
@@ -202,10 +216,19 @@ func fingerprint(root string) (manifest, error) {
 			}
 			defer f.Close()
 			digest := sha256.New()
+			mode := info.Mode().Perm() & 0111
+			if git {
+				// 与 GitHub Trees API 返回的 Git blob ID 和可执行标记对齐。
+				digest = sha1.New()
+				fmt.Fprintf(digest, "blob %d\x00", info.Size())
+				if mode != 0 && runtime.GOOS != "windows" {
+					mode = 0111
+				}
+			}
 			if _, err = io.Copy(digest, f); err != nil {
 				return err
 			}
-			files[relative] = fmt.Sprintf("%o:%x", info.Mode().Perm()&0111, digest.Sum(nil))
+			files[relative] = fmt.Sprintf("%o:%x", mode, digest.Sum(nil))
 		default:
 			return fmt.Errorf("无法导入特殊文件：%s", path)
 		}
